@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Asset Management Platform</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- --- Toast Notification Target Container --- -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- --- Auth Screen (Overlay) --- -->
+  <div id="auth-screen" class="login-screen">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="logo-icon">📦</div>
+        <h2>AssetFlow</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Smart Asset Management Platform</p>
+      </div>
+
+      <!-- Step 1: Role Selection -->
+      <div id="login-role-selection" style="display: flex; flex-direction: column; gap: 16px; width: 100%;">
+        <p style="text-align: center; color: var(--text-muted); font-size: 0.9rem;">Please select your role to proceed:</p>
+        <div style="display: flex; gap: 16px;">
+          <button class="btn-primary" onclick="app.selectLoginRole('admin')" style="flex: 1; padding: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 0.95rem; align-items: center; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-main); box-shadow: none;">
+            <span style="font-size: 1.5rem;">🛡️</span>
+            <span>Administrator</span>
+          </button>
+          <button class="btn-primary" onclick="app.selectLoginRole('user')" style="flex: 1; padding: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 0.95rem; align-items: center; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-main); box-shadow: none;">
+            <span style="font-size: 1.5rem;">👤</span>
+            <span>Borrower</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 2: Login / Register Form (initially hidden) -->
+      <div id="login-form-container" style="display: none; width: 100%;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+          <button class="switch-btn" onclick="app.resetRoleSelection()" style="padding: 6px 12px; font-size: 0.75rem;">← Back</button>
+          <span id="active-role-label" style="font-size: 0.8rem; font-weight: 700; color: var(--primary-color); text-transform: uppercase;"></span>
+        </div>
+
+        <div class="login-tabs" id="auth-tabs-bar" style="margin-bottom: 20px;">
+          <button id="tab-login" class="login-tab active" onclick="app.setAuthTab('login')">Sign In</button>
+          <button id="tab-register" class="login-tab" onclick="app.setAuthTab('register')">Register</button>
+        </div>
+
+        <!-- Sign In Form -->
+        <form id="login-form" onsubmit="app.handleAuthSubmit(event, 'login')">
+          <div class="form-group">
+            <label for="login-username">Username</label>
+            <input type="text" id="login-username" class="form-control" placeholder="Enter username" required autocomplete="username">
+          </div>
+          <div class="form-group">
+            <label for="login-password">Password</label>
+            <input type="password" id="login-password" class="form-control" placeholder="Enter password" required autocomplete="current-password">
+          </div>
+          <button type="submit" class="btn-primary" style="width: 100%; margin-top: 10px;">Sign In</button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="register-form" style="display: none;" onsubmit="app.handleAuthSubmit(event, 'register')">
+          <div class="form-group">
+            <label for="reg-fullname">Full Name</label>
+            <input type="text" id="reg-fullname" class="form-control" placeholder="Enter full name" required autocomplete="name">
+          </div>
+          <div class="form-group">
+            <label for="reg-username">Username</label>
+            <input type="text" id="reg-username" class="form-control" placeholder="Create username" required autocomplete="username">
+          </div>
+          <div class="form-group">
+            <label for="reg-password">Password</label>
+            <input type="password" id="reg-password" class="form-control" placeholder="Create password (min. 4 chars)" required autocomplete="new-password">
+          </div>
+          <button type="submit" class="btn-primary" style="width: 100%; margin-top: 10px;">Create Account</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- --- App Container Shell --- -->
+  <div id="app-container" class="app-container" style="display: none;">
+    
+    <!-- Sidebar Navigation -->
+    <aside>
+      <div class="logo-section">
+        <div class="logo-icon">📦</div>
+        <div class="logo-text">AssetFlow</div>
+      </div>
+
+      <nav>
+        <ul class="nav-links">
+          <li id="nav-dashboard" class="nav-item admin-only active">
+            <a onclick="app.navigateTo('dashboard')">
+              <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+              <span>Dashboard</span>
+            </a>
+          </li>
+          <li id="nav-assets" class="nav-item">
+            <a onclick="app.navigateTo('assets')">
+              <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+              <span>Catalog</span>
+            </a>
+          </li>
+          <li id="nav-bookings" class="nav-item">
+            <a onclick="app.navigateTo('bookings')">
+              <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+              <span>Bookings</span>
+            </a>
+          </li>
+          <li id="nav-logs" class="nav-item admin-only">
+            <a onclick="app.navigateTo('logs')">
+              <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              <span>Audit Logs</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="user-profile-widget">
+        <div class="profile-card">
+          <img id="user-avatar" class="profile-avatar" src="" alt="Avatar">
+          <div class="profile-info">
+            <div id="user-fullname" class="profile-name">Loading...</div>
+            <div id="user-role-badge" class="profile-role">User</div>
+          </div>
+        </div>
+        <button class="logout-btn" onclick="app.handleLogout()">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main>
+      
+      <!-- Top Global Header -->
+      <header>
+        <div>
+          <h1 id="view-title" class="page-title">Dashboard</h1>
+          <p id="view-subtitle" style="color: var(--text-muted); font-size: 0.9rem;">Overview & Analytics</p>
+        </div>
+
+        <div class="header-controls">
+          <!-- Dark/Light Theme Button -->
+          <button class="switch-btn" onclick="app.toggleTheme()" title="Toggle Theme" id="theme-toggle">
+            🌙 Dark Mode
+          </button>
+          
+
+          <!-- Notification Bell Dropdown -->
+          <div class="notifications-dropdown">
+            <button class="switch-btn" onclick="app.toggleNotificationsPanel(event)">
+              🔔 <span id="notification-badge" class="badge" style="display: none;">0</span>
+            </button>
+            <div id="notifications-panel" class="notifications-panel">
+              <div class="notification-header">
+                <h3>Notifications</h3>
+                <button onclick="app.markAllNotificationsRead()" style="background: none; border: none; color: var(--primary-color); cursor: pointer; font-size: 0.8rem; font-weight: 600;">Mark all read</button>
+              </div>
+              <div id="notification-list" class="notification-list">
+                <div style="padding: 20px; text-align: center; color: var(--text-muted); font-size: 0.85rem;">No new notifications.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- ==================== VIEW: DASHBOARD ==================== -->
+      <section id="section-dashboard" class="view-section active">
+        <!-- Stats Cards Grid -->
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-glow blue"></div>
+            <div class="metric-label">Utilization Rate</div>
+            <div id="metric-utilization" class="metric-val">0%</div>
+            <div class="metric-desc">Issued Stock vs Total Stock</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-glow green"></div>
+            <div class="metric-label">Active Bookings</div>
+            <div id="metric-active-bookings" class="metric-val">0</div>
+            <div class="metric-desc">Items physically checked out</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-glow orange"></div>
+            <div class="metric-label">Available Inventory</div>
+            <div id="metric-available-qty" class="metric-val">0 / 0</div>
+            <div class="metric-desc">Unreserved item stock counts</div>
+          </div>
+          <div class="metric-card" id="overdue-card">
+            <div class="metric-glow red"></div>
+            <div class="metric-label">Overdue Returns</div>
+            <div id="metric-overdue-returns" class="metric-val">0</div>
+            <div class="metric-desc">Due dates exceeded checkout</div>
+          </div>
+        </div>
+
+        <!-- Custom SVG / Canvas Analytics Charts -->
+        <div class="charts-grid">
+          <!-- Asset Utilization Bar Chart -->
+          <div class="chart-card">
+            <div class="chart-title">Asset Utilization <span style="font-size: 0.8rem; font-weight: normal; color: var(--text-muted)">(Bookings count)</span></div>
+            <div class="chart-wrapper">
+              <svg id="chart-utilization-svg" class="chart-container-svg"></svg>
+            </div>
+          </div>
+
+          <!-- Booking Status Pie Chart -->
+          <div class="chart-card">
+            <div class="chart-title">Booking Distribution</div>
+            <div class="chart-wrapper">
+              <svg id="chart-distribution-svg" class="chart-container-svg"></svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dashboard Lists (Pending approvals for Admin, My bookings for User) -->
+        <div id="dashboard-tables-container">
+          <!-- Loaded dynamically based on role in app.js -->
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: CATALOG ==================== -->
+      <section id="section-assets" class="view-section">
+        <div class="catalog-controls">
+          <div class="search-bar">
+            🔍
+            <input type="text" id="asset-search" placeholder="Search catalog by name or details..." oninput="app.renderAssets()">
+          </div>
+
+          <div class="filter-group">
+            <select id="asset-filter-category" class="filter-select" onchange="app.renderAssets()">
+              <option value="">All Categories</option>
+              <option value="Cameras">Cameras</option>
+              <option value="Audio">Audio</option>
+              <option value="Laptops">Laptops</option>
+              <option value="VR Gear">VR Gear</option>
+              <option value="Accessories">Accessories</option>
+            </select>
+            
+            <select id="asset-filter-health" class="filter-select" onchange="app.renderAssets()">
+              <option value="">All Conditions</option>
+              <option value="Good">Good</option>
+              <option value="Needs Repair">Needs Repair</option>
+              <option value="Damaged">Damaged</option>
+            </select>
+
+            <button class="btn-primary admin-only" onclick="app.openAssetModal()">
+              ➕ Add Asset
+            </button>
+          </div>
+        </div>
+
+        <!-- Assets Grid -->
+        <div id="assets-grid" class="assets-grid">
+          <!-- Rendered dynamically -->
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: BOOKINGS ==================== -->
+      <section id="section-bookings" class="view-section">
+        <div class="catalog-controls">
+          <div class="search-bar">
+            🔍
+            <input type="text" id="booking-search" placeholder="Search bookings (ID, User, Asset)..." oninput="app.renderBookings()">
+          </div>
+
+          <div class="filter-group">
+            <select id="booking-filter-status" class="filter-select" onchange="app.renderBookings()">
+              <option value="">All Statuses</option>
+              <option value="PENDING">Pending Approval</option>
+              <option value="APPROVED">Approved (Hold)</option>
+              <option value="ISSUED">Issued (Checked out)</option>
+              <option value="OVERDUE">Overdue Checkout</option>
+              <option value="RETURNED">Returned</option>
+              <option value="REJECTED">Rejected</option>
+            </select>
+            
+            <!-- Admin only: QR Scan Button to start simulation flow -->
+            <button class="btn-primary admin-only" onclick="app.openScannerModal()">
+              📷 Simulate QR Scan
+            </button>
+          </div>
+        </div>
+
+        <div class="table-container">
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Booking ID</th>
+                  <th>Asset</th>
+                  <th>User</th>
+                  <th>Qty</th>
+                  <th>Date Range</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="bookings-table-body">
+                <!-- Rendered dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: AUDIT LOGS ==================== -->
+      <section id="section-logs" class="view-section admin-only">
+        <div class="catalog-controls">
+          <div class="search-bar">
+            🔍
+            <input type="text" id="log-search" placeholder="Search audit trails..." oninput="app.renderLogs()">
+          </div>
+        </div>
+
+        <div class="table-container">
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Log ID</th>
+                  <th>Timestamp</th>
+                  <th>Actor</th>
+                  <th>Action</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody id="logs-table-body">
+                <!-- Rendered dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+
+  <!-- ==================== MODAL: BOOKING REQUEST ==================== -->
+  <div id="booking-modal" class="modal-overlay" onclick="app.closeModal(event, 'booking-modal')">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="booking-modal-title">Request Booking</h2>
+        <button class="close-btn" onclick="app.closeModal(null, 'booking-modal')">&times;</button>
+      </div>
+      <form id="booking-form" onsubmit="app.handleBookingSubmit(event)">
+        <input type="hidden" id="booking-asset-id">
+        
+        <div style="display: flex; gap: 16px; margin-bottom: 16px; align-items: center; background: var(--bg-input); padding: 12px; border-radius: var(--radius-md);">
+          <img id="booking-asset-img" style="width: 80px; height: 60px; object-fit: cover; border-radius: var(--radius-sm);" src="" alt="">
+          <div>
+            <h4 id="booking-asset-name">Asset Name</h4>
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">
+              Available Stock: <strong id="booking-asset-available" style="color: var(--text-main);">0</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="booking-qty">Quantity to Borrow</label>
+          <input type="number" id="booking-qty" class="form-control" value="1" min="1" required>
+        </div>
+
+        <div class="form-group">
+          <label for="booking-start">Start Date</label>
+          <input type="date" id="booking-start" class="form-control" required onchange="app.validateBookingDates()">
+        </div>
+
+        <div class="form-group">
+          <label for="booking-end">End Date / Expected Return</label>
+          <input type="date" id="booking-end" class="form-control" required onchange="app.validateBookingDates()">
+        </div>
+        
+        <div id="booking-validation-error" style="color: var(--color-danger); font-size: 0.8rem; display: none; margin-bottom: 12px;"></div>
+
+        <button type="submit" class="btn-primary" style="width: 100%;">Submit Reservation Request</button>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- ==================== MODAL: ADD / EDIT ASSET ==================== -->
+  <div id="asset-modal" class="modal-overlay" onclick="app.closeModal(event, 'asset-modal')">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="asset-modal-title">Add Asset</h2>
+        <button class="close-btn" onclick="app.closeModal(null, 'asset-modal')">&times;</button>
+      </div>
+      <form id="asset-form" onsubmit="app.handleAssetSubmit(event)">
+        <input type="hidden" id="asset-edit-id">
+
+        <div class="form-group">
+          <label for="asset-name">Asset Name</label>
+          <input type="text" id="asset-name" class="form-control" placeholder="Sony Lens, MacBook, etc." required>
+        </div>
+
+        <div class="form-group">
+          <label for="asset-category">Category</label>
+          <select id="asset-category" class="form-control" required>
+            <option value="Cameras">Cameras</option>
+            <option value="Audio">Audio</option>
+            <option value="Laptops">Laptops</option>
+            <option value="VR Gear">VR Gear</option>
+            <option value="Accessories">Accessories</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="asset-total">Total Quantity in Library</label>
+          <input type="number" id="asset-total" class="form-control" min="1" required>
+        </div>
+
+        <div class="form-group">
+          <label for="asset-image">Image URL</label>
+          <input type="url" id="asset-image" class="form-control" placeholder="https://unsplash.com/..." required>
+          <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Recommended: High-quality Unsplash image link.</p>
+        </div>
+
+        <div class="form-group">
+          <label for="asset-desc">Description</label>
+          <textarea id="asset-desc" class="form-control" style="resize: vertical; min-height: 80px;" placeholder="Write asset capabilities and condition notes..." required></textarea>
+        </div>
+
+        <div class="form-group" id="asset-health-group" style="display: none;">
+          <label for="asset-health">Health / Condition State</label>
+          <select id="asset-health" class="form-control">
+            <option value="Good">Good (Healthy)</option>
+            <option value="Needs Repair">Needs Repair (Inoperative)</option>
+            <option value="Damaged">Damaged (Broken)</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn-primary" style="width: 100%;">Save Asset Details</button>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- ==================== MODAL: RETURN ASSET WITH HEALTH ==================== -->
+  <div id="return-modal" class="modal-overlay" onclick="app.closeModal(event, 'return-modal')">
+    <div class="modal-content" style="max-width: 400px;">
+      <div class="modal-header">
+        <h2>Return Asset</h2>
+        <button class="close-btn" onclick="app.closeModal(null, 'return-modal')">&times;</button>
+      </div>
+      <form id="return-form" onsubmit="app.handleReturnSubmit(event)">
+        <input type="hidden" id="return-booking-id">
+        
+        <p style="font-size: 0.9rem; margin-bottom: 16px;">
+          Confirm the return of asset <strong id="return-asset-name-label"></strong>.
+        </p>
+
+        <div class="form-group">
+          <label for="return-condition">Condition Report</label>
+          <select id="return-condition" class="form-control" required>
+            <option value="Good">🟢 Good (Ready to issue again)</option>
+            <option value="Needs Repair">🟡 Needs Repair (Lock from catalog)</option>
+            <option value="Damaged">🔴 Damaged (Requires supervisor evaluation)</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn-primary" style="width: 100%;">Complete Return Transaction</button>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- ==================== MODAL: QR CODE CARD VIEWER ==================== -->
+  <div id="qrcode-modal" class="modal-overlay" onclick="app.closeModal(event, 'qrcode-modal')">
+    <div class="modal-content" style="max-width: 380px; text-align: center;">
+      <div class="modal-header">
+        <h2>Asset QR Identity Card</h2>
+        <button class="close-btn" onclick="app.closeModal(null, 'qrcode-modal')">&times;</button>
+      </div>
+      
+      <div class="qr-container">
+        <h3 id="qr-asset-title">Sony Camera</h3>
+        <p id="qr-asset-id" style="font-family: monospace; color: var(--text-muted); font-size: 0.85rem;"></p>
+        
+        <div id="qr-code-canvas-container" class="qr-code">
+          <!-- SVG QR Code drawn here dynamically -->
+        </div>
+
+        <p style="font-size: 0.75rem; color: var(--text-muted); max-width: 250px;">
+          Admins can scan this QR badge using the Scanner Simulator to instantly issue or return items.
+        </p>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ==================== MODAL: QR SCANNER SIMULATOR ==================== -->
+  <div id="scanner-modal" class="modal-overlay" onclick="app.closeModal(event, 'scanner-modal')">
+    <div class="modal-content" style="max-width: 450px;">
+      <div class="modal-header">
+        <h2>QR Scanner Simulator</h2>
+        <button class="close-btn" onclick="app.closeModal(null, 'scanner-modal')">&times;</button>
+      </div>
+
+      <div class="scanner-simulation">
+        <div class="scanner-laser"></div>
+        <div style="font-size: 2.5rem; margin-bottom: 8px;">📷</div>
+        <p style="font-size: 0.85rem; font-weight: 500;">Simulated Scanning Feed...</p>
+      </div>
+
+      <div class="form-group">
+        <label for="scanner-select-booking">Select Booking to Scan</label>
+        <select id="scanner-select-booking" class="form-control" onchange="app.handleScannerSelect(this.value)">
+          <!-- Loaded dynamically -->
+        </select>
+        <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">
+          Simulate scanning the QR identity code associated with an active booking record.
+        </p>
+      </div>
+
+      <div id="scanner-result" style="display: none; padding: 12px; border-radius: var(--radius-md); background: rgba(255,255,255,0.04); margin-top: 16px; border: 1px solid var(--border-color);">
+        <h4 id="scan-res-title" style="margin-bottom: 6px;">Scanned: BKG-XXXX</h4>
+        <p id="scan-res-body" style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px;"></p>
+        <div id="scan-res-actions" style="display: flex; gap: 8px;">
+          <!-- Loaded dynamically based on checkout status -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Script Modules -->
+  <script src="db.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
